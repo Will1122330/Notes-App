@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Handover">
+<meta name="theme-color" content="#0a1628">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Clinical Handover Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a1628;
+  --surface: #112240;
+  --surface2: #1a2f4e;
+  --border: rgba(79,195,161,0.2);
+  --accent: #4fc3a1;
+  --accent2: #5b9cf6;
+  --text: #e8f0fe;
+  --muted: #8ba3c4;
+  --danger: #ff6b6b;
+  --warn: #f6a654;
+  --purple: #c084fc;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100dvh;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overscroll-behavior:none}
+
+.app{max-width:480px;margin:0 auto;display:flex;flex-direction:column;min-height:100dvh}
+
+/* TAB BAR */
+.tab-bar{
+  display:flex;
+  background:var(--surface);
+  border-bottom:0.5px solid var(--border);
+  padding:0 16px;
+  padding-top:max(env(safe-area-inset-top),12px);
+  flex-shrink:0;
+  gap:4px;
+}
+.tab-btn{
+  flex:1;padding:12px 4px 10px;
+  font-family:'Syne',sans-serif;font-size:12px;font-weight:600;
+  letter-spacing:0.4px;color:var(--muted);
+  background:none;border:none;cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:color 0.2s,border-color 0.2s;
+  line-height:1.2;
+}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-btn span{display:block;font-size:9px;font-family:'DM Mono',monospace;opacity:0.7;margin-top:2px}
+
+/* PANELS */
+.panels{flex:1;overflow:hidden;position:relative}
+.panel{display:none;height:100%;overflow-y:auto;padding:16px 16px env(safe-area-inset-bottom,24px)}
+.panel.active{display:block}
+
+/* HEADER */
+.panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:14px;border-bottom:0.5px solid var(--border)}
+.panel-title h2{font-size:18px;font-weight:700;letter-spacing:-0.3px}
+.panel-title h2 em{font-style:normal}
+.panel-title p{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;letter-spacing:0.5px;margin-top:2px}
+.header-actions{display:flex;gap:8px}
+.icon-btn{width:38px;height:38px;border-radius:10px;border:0.5px solid var(--border);background:var(--surface);color:var(--muted);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.15s}
+.icon-btn:active{background:var(--surface2);transform:scale(0.95)}
+
+/* SECTIONS */
+.sections{display:flex;flex-direction:column;gap:10px}
+.section{background:var(--surface);border:0.5px solid var(--border);border-radius:14px;overflow:hidden;transition:border-color 0.2s}
+.section:focus-within{border-color:rgba(79,195,161,0.5)}
+.sec-head{display:flex;align-items:flex-start;gap:12px;padding:11px 14px 8px;background:var(--surface2)}
+.letter{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;min-width:20px;line-height:1;margin-top:1px}
+.sec-info{flex:1}
+.sec-title{font-size:13px;font-weight:600;color:var(--text);line-height:1.3}
+.sec-cues{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);line-height:1.6;margin-top:3px}
+.sec-cues span{display:inline-block;margin-right:4px}
+.sec-cues span::after{content:' ·';color:rgba(139,163,196,0.4)}
+.sec-cues span:last-child::after{content:''}
+.note-wrap{padding:8px 12px 10px}
+textarea{width:100%;background:transparent;border:none;outline:none;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;line-height:1.6;resize:none;min-height:48px;caret-color:var(--accent)}
+textarea::placeholder{color:rgba(139,163,196,0.35);font-style:italic}
+
+/* SUBSECTIONS (A-E, Top to Toe) */
+.subsections{display:flex;flex-direction:column;gap:0}
+.subsec{border-top:0.5px solid var(--border)}
+.subsec:first-child{border-top:none}
+.subsec-head{display:flex;align-items:center;gap:10px;padding:8px 14px 5px}
+.subsec-letter{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;min-width:18px}
+.subsec-label{font-size:12px;font-weight:600;color:var(--text)}
+.subsec-hint{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;margin-left:auto;white-space:nowrap}
+.subsec textarea{padding:4px 14px 8px;min-height:40px;font-size:12px}
+
+/* PLAN BULLETS */
+.plan-wrap{padding:8px 12px 10px}
+.bullet-list{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.bullet-row{display:flex;align-items:flex-start;gap:8px}
+.bullet-dot{color:var(--accent);font-size:18px;line-height:1.4;flex-shrink:0;margin-top:-1px;font-family:'DM Mono',monospace}
+.bullet-row input{flex:1;background:transparent;border:none;border-bottom:0.5px solid var(--border);outline:none;color:var(--text);font-family:'DM Mono',monospace;font-size:13px;padding:4px 2px 5px;caret-color:var(--accent);transition:border-color 0.2s}
+.bullet-row input:focus{border-bottom-color:var(--accent)}
+.bullet-row input::placeholder{color:rgba(139,163,196,0.35);font-style:italic}
+.del-bullet{background:none;border:none;color:rgba(255,107,107,0.4);cursor:pointer;font-size:16px;padding:2px 4px;line-height:1;flex-shrink:0;transition:color 0.15s}
+.del-bullet:active{color:var(--danger)}
+.add-bullet{background:none;border:0.5px dashed rgba(79,195,161,0.3);border-radius:8px;color:var(--accent);font-family:'DM Mono',monospace;font-size:11px;padding:6px 12px;cursor:pointer;width:100%;transition:background 0.15s}
+.add-bullet:active{background:rgba(79,195,161,0.07)}
+
+/* BOTTOM BAR */
+.bottom-bar{display:flex;gap:10px;margin-top:18px;padding-bottom:8px}
+.btn{flex:1;padding:13px 0;border-radius:12px;font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;border:1px solid;letter-spacing:0.3px;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(0.97);opacity:0.85}
+.btn-clear{background:transparent;color:var(--danger);border-color:rgba(255,107,107,0.35)}
+.btn-copy{background:var(--accent);color:#0a1628;border-color:var(--accent)}
+
+/* AUTOSAVE DOT */
+.autosave-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:0;transition:opacity 0.3s;display:inline-block;margin-left:6px;vertical-align:middle}
+.autosave-dot.active{opacity:1}
+
+/* TOAST */
+.toast{position:fixed;bottom:max(env(safe-area-inset-bottom),20px);left:50%;transform:translateX(-50%) translateY(80px);background:var(--surface2);border:0.5px solid var(--border);color:var(--accent);font-family:'DM Mono',monospace;font-size:12px;padding:10px 20px;border-radius:100px;transition:transform 0.25s cubic-bezier(0.34,1.56,0.64,1),opacity 0.25s;opacity:0;white-space:nowrap;z-index:100;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* DIVIDER LABEL */
+.divider-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;padding:12px 0 6px;display:flex;align-items:center;gap:8px}
+.divider-label::after{content:'';flex:1;height:0.5px;background:var(--border)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TAB BAR -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('hasty')" id="tab-hasty">
+      IM-HASTY
+      <span>Pre-hospital handover</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('ccp')" id="tab-ccp">
+      CCP NOTES
+      <span>Clinical assessment</span>
+    </button>
+  </div>
+
+  <div class="panels">
+
+    <!-- ═══════════════════════════════════════════
+         PANEL 1 — IM-HASTY
+    ════════════════════════════════════════════ -->
+    <div class="panel active" id="panel-hasty">
+      <div class="panel-header">
+        <div class="panel-title">
+          <h2 style="color:var(--accent)">IM-HASTY <span class="autosave-dot" id="dot-hasty"></span></h2>
+          <p>STRUCTURED PRE-HOSPITAL HANDOVER</p>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" onclick="copyHasty()" aria-label="Copy handover">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sections">
+
+        <div class="section">
+          <div class="sec-head">
+            <span class="letter" style="color:#5b9cf6">I</span>
+            <div class="sec-info">
+              <div class="sec-title">Introduction</div>
+              <div class="sec-cues"><span>Role/resource</span><span>Age &amp; sex</span><span>Location/ETA</span><span>Reason for contact</span></div>
+            </div>
+          </div>
+          <div class="note-wrap"><textarea id="h-i" placeholder="e.g. Paramedic crew, 72M, ETA 8 min, chest pain…" rows="2" oninput="saveHasty('i')"></textarea></div>
+        </div>
+
+        <div class="section">
+          <div class="sec-head">
+            <span class="letter" style="color:var(--accent)">M</span>
+            <div class="sec-info">
+              <div class="sec-title">Medical background &amp; baseline</div>
+              <div class="sec-cues"><span>Key PMH</span><span>Medications</span><span>Allergies</span><span>Anticoagulants</span><span>Frailty</span></div>
+            </div>
+          </div>
+          <div class="note-wrap"><textarea id="h-m" placeholder="e.g. AF, COPD. Warfarin, ramipril. NKDA. Walks with frame…" rows="2" oninput="saveHasty('m')"></textarea></div>
+        </div>
+
+        <div class="section">
+          <div class="sec-head">
+            <span class="letter" style="color:var(--accent)">H</span>
+            <div class="sec-info">
+              <div class="sec-title">History of events</div>
+              <div class="sec-cues"><span>Onset</span><span>Trigger/mechanism</span><span>Timeline</span><span>Key symptoms</span><span>Deterioration</span></div>
+            </div>
+          </div>
+          <div class="note-wrap"><textarea id="h-h" placeholder="e.g. Sudden onset 13:20, exertional CP radiating to jaw, diaphoretic…" rows="2" oninput="saveHasty('h')"></textarea></div>
+        </div>
+
+        <div class="section">
+          <div class="sec-head">
+            <span class="letter" style="color:var(--warn)">A</span>
+            <div class="sec-info">
+              <div class="sec-title">Arrival</div>
+              <div class="sec-cues"><span>Initial condition</span><span>Bystander actions</span><span>Presenting rhythm</span><span>First crew findings</span></div>
+            </div>
+          </div>
+          <div class="note-wrap"><textarea id="h-a" placeholder="e.g. Found sitting, pale. No bystander CPR. Sinus tach on arrival…" rows="2" oninput="saveHasty('a')"></textarea></div>
+        </div>
+
+        <div class="section">
+          <div class="sec-head">
+            <span class="letter" style="color:var(--accent)">S</span>
+            <div class="sec-info">
+              <div class="sec-title">Survey</div>
+              <div class="sec-cues"><span>Airway</span><span>RR/SpO2</span><span>HR/BP</span><span>GCS</span><span>Key findings</span></div>
+            </div>
+          </div>
+          <div class="note-wrap"><textarea id="h-s" placeholder="e.g. A patent. RR18, SpO2 94%. HR96, BP138/82. GCS15. Creps bibasal…" rows="2" oninput="saveHasty('s')"></textarea></div>
+        </div>
+
+        <div class="section">
+          <div class="sec-head">
+            <span class="letter" style="color:#5b9cf6">T</span>
+            <div class="sec-info">
+              <div class="sec-title">Treatments</div>
+              <div class="sec-cues"><span>O2/airway</span><span>Drugs given</span><span>Procedures</span><span>Response</span></div>
+            </div>
+          </div>
+          <div class="note-wrap"><textarea id="h-t" placeholder="e.g. 15L O2 NRB. 300mg aspirin PO. IV access. SpO2 improved to 98%…" rows="2" oninput="saveHasty('t')"></textarea></div>
+        </div>
+
+        <div class="section">
+          <div class="sec-head">
+            <span class="letter" style="color:var(--purple)">Y</span>
+            <div class="sec-info">
+              <div class="sec-title">Your recommendation</div>
+              <div class="sec-cues"><span>Working Dx</span><span>Differentials</span><span>What you need</span><span>Escalation</span><span>ETA/destination</span></div>
+            </div>
+          </div>
+          <div class="note-wrap"><textarea id="h-y" placeholder="e.g. STEMI. Request cath lab activation. ETA 6 min to resus…" rows="2" oninput="saveHasty('y')"></textarea></div>
+        </div>
+
+      </div>
+
+      <div class="bottom-bar">
+        <button class="btn btn-clear" onclick="clearHasty()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          Clear notes
+        </button>
+        <button class="btn btn-copy" onclick="copyHasty()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy handover
+        </button>
+      </div>
+    </div>
+
+
+    <!-- ═══════════════════════════════════════════
+         PANEL 2 — CCP NOTES
+    ════════════════════════════════════════════ -->
+    <div class="panel" id="panel-ccp">
+      <div class="panel-header">
+        <div class="panel-title">
+          <h2 style="color:var(--accent2)">CCP Notes <span class="autosave-dot" id="dot-ccp"></span></h2>
+          <p>CLINICAL ASSESSMENT</p>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" onclick="copyCcp()" aria-label="Copy CCP notes">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sections">
+
+        <!-- ON ARRIVAL -->
+        <div class="section">
+          <div class="sec-head">
+            <div class="sec-info">
+              <div class="sec-title" style="font-size:14px;color:var(--accent2)">On Arrival</div>
+              <div class="sec-cues"><span>Scene</span><span>Initial impression</span><span>Patient presentation</span></div>
+            </div>
+          </div>
+          <div class="note-wrap"><textarea id="c-arrival" placeholder="e.g. Called to residential address. Patient found supine on floor, GCS reduced, bystanders present…" rows="3" oninput="saveCcp('arrival')"></textarea></div>
+        </div>
+
+        <!-- ON EXAMINATION -->
+        <div class="section">
+          <div class="sec-head">
+            <div class="sec-info">
+              <div class="sec-title" style="font-size:14px;color:var(--accent2)">On Examination</div>
+              <div class="sec-cues"><span>A–E assessment</span><span>Top to toe</span></div>
+            </div>
+          </div>
+
+          <div class="subsections">
+
+            <div class="divider-label" style="padding:10px 14px 4px;font-size:9px">A – E ASSESSMENT</div>
+
+            <div class="subsec">
+              <div class="subsec-head">
+                <span class="subsec-letter" style="color:#4fc3a1">A</span>
+                <span class="subsec-label">Airway</span>
+                <span class="subsec-hint">patent · protected · adjunct</span>
+              </div>
+              <textarea id="c-ae-a" placeholder="e.g. Patent and self-maintaining. No stridor. OPA inserted…" rows="2" oninput="saveCcp('ae-a')" style="padding:2px 14px 10px"></textarea>
+            </div>
+
+            <div class="subsec">
+              <div class="subsec-head">
+                <span class="subsec-letter" style="color:#5b9cf6">B</span>
+                <span class="subsec-label">Breathing</span>
+                <span class="subsec-hint">RR · SpO2 · chest</span>
+              </div>
+              <textarea id="c-ae-b" placeholder="e.g. RR 20, SpO2 96% RA. Equal air entry. No wheeze…" rows="2" oninput="saveCcp('ae-b')" style="padding:2px 14px 10px"></textarea>
+            </div>
+
+            <div class="subsec">
+              <div class="subsec-head">
+                <span class="subsec-letter" style="color:#f6a654">C</span>
+                <span class="subsec-label">Circulation</span>
+                <span class="subsec-hint">HR · BP · cap refill · skin</span>
+              </div>
+              <textarea id="c-ae-c" placeholder="e.g. HR 110 reg. BP 96/60. Cap refill 3s. Pale and diaphoretic…" rows="2" oninput="saveCcp('ae-c')" style="padding:2px 14px 10px"></textarea>
+            </div>
+
+            <div class="subsec">
+              <div class="subsec-head">
+                <span class="subsec-letter" style="color:#c084fc">D</span>
+                <span class="subsec-label">Disability</span>
+                <span class="subsec-hint">GCS · pupils · BM · pain</span>
+              </div>
+              <textarea id="c-ae-d" placeholder="e.g. GCS 12 (E3V4M5). PEARL 4mm. BM 5.4. Pain 7/10…" rows="2" oninput="saveCcp('ae-d')" style="padding:2px 14px 10px"></textarea>
+            </div>
+
+            <div class="subsec">
+              <div class="subsec-head">
+                <span class="subsec-letter" style="color:#fb7185">E</span>
+                <span class="subsec-label">Exposure</span>
+                <span class="subsec-hint">temp · skin · wounds · rashes</span>
+              </div>
+              <textarea id="c-ae-e" placeholder="e.g. Temp 38.2°C. No rashes. Abrasion left shin. Abdomen soft…" rows="2" oninput="saveCcp('ae-e')" style="padding:2px 14px 10px"></textarea>
+            </div>
+
+            <div class="divider-label" style="padding:10px 14px 4px;font-size:9px">TOP TO TOE</div>
+
+            <div class="subsec">
+              <div class="subsec-head">
+                <span class="subsec-letter" style="color:#4fc3a1">&#9658;</span>
+                <span class="subsec-label">Top to Toe</span>
+                <span class="subsec-hint">head · chest · abdo · limbs · back</span>
+              </div>
+              <textarea id="c-tt" placeholder="e.g. Head: No injury. Chest: Equal AE. Abdo: Soft, mild RIF tenderness. Limbs: No oedema. Back: Non-tender…" rows="4" oninput="saveCcp('tt')" style="padding:2px 14px 10px"></textarea>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- PLAN -->
+        <div class="section">
+          <div class="sec-head">
+            <div class="sec-info">
+              <div class="sec-title" style="font-size:14px;color:var(--accent2)">Plan</div>
+              <div class="sec-cues"><span>Interventions</span><span>Investigations</span><span>Destination</span><span>Escalation</span></div>
+            </div>
+          </div>
+          <div class="plan-wrap">
+            <div class="bullet-list" id="plan-list"></div>
+            <button class="add-bullet" onclick="addBullet()">+ add point</button>
+          </div>
+        </div>
+
+        <!-- REASSESSMENT -->
+        <div class="section">
+          <div class="sec-head">
+            <div class="sec-info">
+              <div class="sec-title" style="font-size:14px;color:var(--accent2)">Reassessment</div>
+              <div class="sec-cues"><span>Response to treatment</span><span>Trending obs</span><span>Changes</span></div>
+            </div>
+          </div>
+          <div class="note-wrap"><textarea id="c-reassess" placeholder="e.g. Post-fluid challenge HR improved to 88, BP 112/72. Patient more alert, GCS now 15. Continuing to monitor…" rows="3" oninput="saveCcp('reassess')"></textarea></div>
+        </div>
+
+      </div>
+
+      <div class="bottom-bar">
+        <button class="btn btn-clear" onclick="clearCcp()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          Clear notes
+        </button>
+        <button class="btn btn-copy" onclick="copyCcp()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy notes
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── TAB SWITCHING ─────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+// ── AUTO-RESIZE TEXTAREAS ─────────────────────
+function ar(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+document.querySelectorAll('textarea').forEach(ta => {
+  ta.addEventListener('input', () => ar(ta));
+});
+
+// ── AUTOSAVE DOT ──────────────────────────────
+const dotTimers = {};
+function flashDot(id) {
+  const dot = document.getElementById('dot-' + id);
+  if (!dot) return;
+  dot.classList.add('active');
+  clearTimeout(dotTimers[id]);
+  dotTimers[id] = setTimeout(() => dot.classList.remove('active'), 1200);
+}
+
+// ── IM-HASTY ──────────────────────────────────
+const HKEYS = ['i','m','h','a','s','t','y'];
+const HLABELS = {i:'INTRODUCTION',m:'MEDICAL BACKGROUND & BASELINE',h:'HISTORY OF EVENTS',a:'ARRIVAL',s:'SURVEY',t:'TREATMENTS',y:'YOUR RECOMMENDATION'};
+
+function saveHasty(id) {
+  localStorage.setItem('hasty_'+id, document.getElementById('h-'+id).value);
+  flashDot('hasty');
+}
+
+function loadHasty() {
+  HKEYS.forEach(id => {
+    const v = localStorage.getItem('hasty_'+id);
+    if (v) { const el = document.getElementById('h-'+id); el.value = v; ar(el); }
+  });
+}
+
+function clearHasty() {
+  if (!confirm('Clear all IM-HASTY notes? Template stays intact.')) return;
+  HKEYS.forEach(id => { const el = document.getElementById('h-'+id); el.value = ''; ar(el); localStorage.removeItem('hasty_'+id); });
+  showToast('IM-HASTY cleared');
+}
+
+function copyHasty() {
+  const time = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const lines = HKEYS.map(id => HLABELS[id]+':\n'+(document.getElementById('h-'+id).value.trim()||'—')).join('\n\n');
+  navigator.clipboard.writeText('IM-HASTY HANDOVER  '+time+'\n'+'─'.repeat(32)+'\n\n'+lines)
+    .then(()=>showToast('Copied to clipboard')).catch(()=>showToast('Long-press to copy'));
+}
+
+// ── CCP NOTES ────────────────────────────────
+const CCP_TEXT = ['arrival','ae-a','ae-b','ae-c','ae-d','ae-e','tt','reassess'];
+const CLABELS = {
+  'arrival':'ON ARRIVAL','ae-a':'AIRWAY','ae-b':'BREATHING','ae-c':'CIRCULATION',
+  'ae-d':'DISABILITY','ae-e':'EXPOSURE','tt':'TOP TO TOE','reassess':'REASSESSMENT'
+};
+
+function saveCcp(id) {
+  localStorage.setItem('ccp_'+id, document.getElementById('c-'+id).value);
+  flashDot('ccp');
+}
+
+function loadCcp() {
+  CCP_TEXT.forEach(id => {
+    const v = localStorage.getItem('ccp_'+id);
+    if (v) { const el = document.getElementById('c-'+id); el.value = v; ar(el); }
+  });
+  loadBullets();
+}
+
+function clearCcp() {
+  if (!confirm('Clear all CCP notes? Template stays intact.')) return;
+  CCP_TEXT.forEach(id => { const el = document.getElementById('c-'+id); el.value=''; ar(el); localStorage.removeItem('ccp_'+id); });
+  localStorage.removeItem('ccp_bullets');
+  renderBullets([]);
+  showToast('CCP notes cleared');
+}
+
+function copyCcp() {
+  const time = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const textSections = CCP_TEXT.map(id => {
+    const v = document.getElementById('c-'+id).value.trim();
+    return CLABELS[id]+':\n'+(v||'—');
+  });
+  const bullets = getBullets();
+  const planText = 'PLAN:\n'+(bullets.length ? bullets.map((b,i)=>(i+1)+'. '+b).join('\n') : '—');
+  const insertIdx = textSections.findIndex(s=>s.startsWith('REASSESSMENT'));
+  textSections.splice(insertIdx, 0, planText);
+  navigator.clipboard.writeText('CCP NOTES  '+time+'\n'+'─'.repeat(32)+'\n\n'+textSections.join('\n\n'))
+    .then(()=>showToast('Copied to clipboard')).catch(()=>showToast('Long-press to copy'));
+}
+
+// ── PLAN BULLETS ──────────────────────────────
+function getBullets() {
+  return [...document.querySelectorAll('#plan-list input')].map(i=>i.value.trim()).filter(Boolean);
+}
+
+function saveBullets() {
+  const all = [...document.querySelectorAll('#plan-list input')].map(i=>i.value);
+  localStorage.setItem('ccp_bullets', JSON.stringify(all));
+  flashDot('ccp');
+}
+
+function loadBullets() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('ccp_bullets')||'[]');
+    renderBullets(saved.length ? saved : ['']);
+  } catch { renderBullets(['']); }
+}
+
+function renderBullets(items) {
+  const list = document.getElementById('plan-list');
+  list.innerHTML = '';
+  (items.length ? items : ['']).forEach((val, idx) => {
+    const row = document.createElement('div');
+    row.className = 'bullet-row';
+    row.innerHTML = `<span class="bullet-dot">•</span>
+      <input type="text" placeholder="Add plan point…" value="${val.replace(/"/g,'&quot;')}" oninput="saveBullets()" onkeydown="bulletKeydown(event,this)">
+      <button class="del-bullet" onclick="deleteBullet(this)" aria-label="Remove">×</button>`;
+    list.appendChild(row);
+  });
+}
+
+function addBullet() {
+  const list = document.getElementById('plan-list');
+  const row = document.createElement('div');
+  row.className = 'bullet-row';
+  row.innerHTML = `<span class="bullet-dot">•</span>
+    <input type="text" placeholder="Add plan point…" oninput="saveBullets()" onkeydown="bulletKeydown(event,this)">
+    <button class="del-bullet" onclick="deleteBullet(this)" aria-label="Remove">×</button>`;
+  list.appendChild(row);
+  row.querySelector('input').focus();
+  saveBullets();
+}
+
+function deleteBullet(btn) {
+  const list = document.getElementById('plan-list');
+  btn.closest('.bullet-row').remove();
+  if (!list.children.length) renderBullets(['']);
+  saveBullets();
+}
+
+function bulletKeydown(e, input) {
+  if (e.key === 'Enter') { e.preventDefault(); addBullet(); }
+  if (e.key === 'Backspace' && input.value === '') {
+    const row = input.closest('.bullet-row');
+    const list = document.getElementById('plan-list');
+    if (list.children.length > 1) { row.remove(); const last = list.lastElementChild?.querySelector('input'); if(last) last.focus(); saveBullets(); }
+  }
+}
+
+// ── TOAST ────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// ── SERVICE WORKER ────────────────────────────
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+// ── INIT ──────────────────────────────────────
+loadHasty();
+loadCcp();
+</script>
+</body>
+</html>
